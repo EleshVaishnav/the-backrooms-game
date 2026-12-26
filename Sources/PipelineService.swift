@@ -317,6 +317,8 @@ final class PipelineService {
                 log("Warning: Unity \(unity.version) predates 2021.2 (x86_64 macOS player). Install Unity 2022 LTS or Unity 6 for native ARM64.")
             }
 
+            self.prepareProjectForUnity6(at: projectRoot, log: log)
+
             try FileManager.default.createDirectory(at: AppPaths.outputDir, withIntermediateDirectories: true)
             let editorDir = projectRoot.appendingPathComponent("Assets/Editor", isDirectory: true)
             try FileManager.default.createDirectory(at: editorDir, withIntermediateDirectories: true)
@@ -423,6 +425,128 @@ final class PipelineService {
             log("Native app ready: \(LauncherSettings.shared.effectiveBuiltAppURL.path)")
             return LauncherSettings.shared.effectiveBuiltAppURL
         } completion: { completion($0) }
+    }
+
+    // MARK: - Unity 2019 -> Unity 6 Automated Upgrade Fixes
+
+    private func prepareProjectForUnity6(at projectRoot: URL, log: @escaping (String) -> Void) {
+        let fm = FileManager.default
+        let pluginsDir = projectRoot.appendingPathComponent("Assets/Plugins")
+        let backupDir = AppPaths.root.appendingPathComponent("DisabledPlugins", isDirectory: true)
+        try? fm.createDirectory(at: backupDir, withIntermediateDirectories: true)
+
+        // 1. Move aside duplicate / obsolete 2019 DLLs (VRModule removed, TMP built into ugui, PostProcessing via UPM).
+        let obsoleteDLLs = [
+            "Unity.TextMeshPro.dll",
+            "Unity.Postprocessing.Runtime.dll",
+            "UnityEngine.SpatialTracking.dll",
+            "UnityEngine.Purchasing.dll",
+            "UnityEngine.XR.LegacyInputHelpers.dll",
+            "Unity.Analytics.DataPrivacy.dll",
+            "Unity.Timeline.dll"
+        ]
+        var movedCount = 0
+        for dll in obsoleteDLLs {
+            for name in [dll, dll + ".meta"] {
+                let src = pluginsDir.appendingPathComponent(name)
+                if fm.fileExists(atPath: src.path) {
+                    let dst = backupDir.appendingPathComponent(name)
+                    try? fm.removeItem(at: dst)
+                    try? fm.moveItem(at: src, to: dst)
+                    if name == dll { movedCount += 1 }
+                }
+            }
+        }
+        if movedCount > 0 {
+            log("Upgrade fix: moved \(movedCount) obsolete 2019 plugin DLL(s) to DisabledPlugins.")
+        }
+
+        // 2. Ensure com.unity.postprocessing 3.5.4 is in Packages/manifest.json.
+        let manifestURL = projectRoot.appendingPathComponent("Packages/manifest.json")
+        if let data = try? Data(contentsOf: manifestURL),
+           var json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           var deps = json["dependencies"] as? [String: String],
+           deps["com.unity.postprocessing"] != "3.5.4" {
+            deps["com.unity.postprocessing"] = "3.5.4"
+            json["dependencies"] = deps
+            if let out = try? JSONSerialization.data(withJSONObject: json, options: [.prettyPrinted, .sortedKeys]) {
+                try? out.write(to: manifestURL)
+                log("Upgrade fix: added com.unity.postprocessing 3.5.4 to Packages/manifest.json.")
+            }
+        }
+
+        // 3. Remap TextMeshPro + PostProcessing DLL script GUIDs to Unity 6 package scripts.
+        let guidReplacements: [String: String] = [
+            // TextMeshPro (67dfb1fdfb2b407222eda8e23ac8b724 -> com.unity.ugui TMP)
+            "{fileID: -806885394, guid: 67dfb1fdfb2b407222eda8e23ac8b724, type: 3}": "{fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}",
+            "{fileID: -667331979, guid: 67dfb1fdfb2b407222eda8e23ac8b724, type: 3}": "{fileID: 11500000, guid: 71c1514a6bd24e1e882cebbe1904ce04, type: 3}",
+            "{fileID: 2019389346, guid: 67dfb1fdfb2b407222eda8e23ac8b724, type: 3}": "{fileID: 11500000, guid: 84a92b25f83d49b9bc132d206b370281, type: 3}",
+            "{fileID: -395462249, guid: 67dfb1fdfb2b407222eda8e23ac8b724, type: 3}": "{fileID: 11500000, guid: 2705215ac5b84b70bacc50632be6e391, type: 3}",
+            "{fileID: -1936749209, guid: 67dfb1fdfb2b407222eda8e23ac8b724, type: 3}": "{fileID: 11500000, guid: ab2114bdc8544297b417dfefe9f1e410, type: 3}",
+            // PostProcessing (e161fae64b898bc22624d03ed611378f -> com.unity.postprocessing)
+            "{fileID: -2099961501, guid: e161fae64b898bc22624d03ed611378f, type: 3}": "{fileID: 11500000, guid: 8e6292b2c06870d4495f009f912b9600, type: 3}",
+            "{fileID: -1437917544, guid: e161fae64b898bc22624d03ed611378f, type: 3}": "{fileID: 11500000, guid: 48a79b01ea5641d4aa6daa2e23605641, type: 3}",
+            "{fileID: 735862483, guid: e161fae64b898bc22624d03ed611378f, type: 3}": "{fileID: 11500000, guid: 6050e2d5de785ce4d931e4dbdbf2d755, type: 3}",
+            "{fileID: -472490013, guid: e161fae64b898bc22624d03ed611378f, type: 3}": "{fileID: 11500000, guid: adb84e30e02715445aeb9959894e3b4d, type: 3}",
+            "{fileID: -715236736, guid: e161fae64b898bc22624d03ed611378f, type: 3}": "{fileID: 11500000, guid: 40b924e2dad56384a8df2a1e111bb675, type: 3}",
+            "{fileID: 359755753, guid: e161fae64b898bc22624d03ed611378f, type: 3}": "{fileID: 11500000, guid: c1cb7e9e120078f43bce4f0b1be547a7, type: 3}",
+            "{fileID: 1215290129, guid: e161fae64b898bc22624d03ed611378f, type: 3}": "{fileID: 11500000, guid: d65e486e4de6e5448a8fbb43dc8756a0, type: 3}",
+            "{fileID: -2131055571, guid: e161fae64b898bc22624d03ed611378f, type: 3}": "{fileID: 11500000, guid: b94fcd11afffcb142908bfcb1e261fba, type: 3}",
+            "{fileID: -1865918427, guid: e161fae64b898bc22624d03ed611378f, type: 3}": "{fileID: 11500000, guid: b3f6f3f7c722b4544b97e3c75840aa33, type: 3}",
+            "{fileID: -695574760, guid: e161fae64b898bc22624d03ed611378f, type: 3}": "{fileID: 11500000, guid: 30f4b897495c7ad40b2d47143e02aaba, type: 3}",
+            "{fileID: -1529857597, guid: e161fae64b898bc22624d03ed611378f, type: 3}": "{fileID: 11500000, guid: 948f4100a11a5c24981795d21301da5c, type: 3}",
+            "{fileID: 708136152, guid: e161fae64b898bc22624d03ed611378f, type: 3}": "{fileID: 11500000, guid: 8b9a305e18de0c04dbd257a21cd47087, type: 3}"
+        ]
+        let assetsDir = projectRoot.appendingPathComponent("Assets")
+        var remappedFiles = 0
+        if let enumerator = fm.enumerator(at: assetsDir, includingPropertiesForKeys: [.isRegularFileKey], options: [.skipsHiddenFiles]) {
+            for case let url as URL in enumerator {
+                let ext = url.pathExtension.lowercased()
+                guard ext == "unity" || ext == "asset" || ext == "prefab" else { continue }
+                guard var text = try? String(contentsOf: url, encoding: .utf8) else { continue }
+                let orig = text
+                for (old, new) in guidReplacements {
+                    text = text.replacingOccurrences(of: old, with: new)
+                }
+                if text != orig {
+                    try? text.write(to: url, atomically: true, encoding: .utf8)
+                    remappedFiles += 1
+                }
+            }
+        }
+        if remappedFiles > 0 {
+            log("Upgrade fix: remapped TMP & PostProcessing GUIDs in \(remappedFiles) file(s).")
+        }
+
+        // 4. Patch legacy Standard Assets APIs removed in Unity 6.
+        let patches: [(String, String, String)] = [
+            (
+                "Assets/Plugins/Assembly-CSharp-firstpass/ForcedReset.cs",
+                "using UnityEngine.SceneManagement;\nusing UnityStandardAssets.CrossPlatformInput;\n\n[RequireComponent(typeof(GUITexture))]",
+                "using UnityEngine.SceneManagement;\nusing UnityEngine.UI;\nusing UnityStandardAssets.CrossPlatformInput;\n\n[RequireComponent(typeof(Image))]"
+            ),
+            (
+                "Assets/Plugins/Assembly-CSharp-firstpass/UnityStandardAssets/Utility/SimpleActivatorMenu.cs",
+                "using UnityEngine;\n\nnamespace UnityStandardAssets.Utility\n{\n\tpublic class SimpleActivatorMenu : MonoBehaviour\n\t{\n\t\tpublic GUIText camSwitchButton;",
+                "using UnityEngine;\nusing UnityEngine.UI;\n\nnamespace UnityStandardAssets.Utility\n{\n\tpublic class SimpleActivatorMenu : MonoBehaviour\n\t{\n\t\tpublic Text camSwitchButton;"
+            ),
+            (
+                "Assets/Plugins/Assembly-CSharp-firstpass/EventSystemChecker.cs",
+                "obj.AddComponent<StandaloneInputModule>().forceModuleActive = true;",
+                "obj.AddComponent<StandaloneInputModule>();"
+            )
+        ]
+        var patchedCount = 0
+        for (rel, old, new) in patches {
+            let fileURL = projectRoot.appendingPathComponent(rel)
+            if let text = try? String(contentsOf: fileURL, encoding: .utf8), text.contains(old) {
+                try? text.replacingOccurrences(of: old, with: new).write(to: fileURL, atomically: true, encoding: .utf8)
+                patchedCount += 1
+            }
+        }
+        if patchedCount > 0 {
+            log("Upgrade fix: patched \(patchedCount) legacy Standard Assets script(s) for Unity 6.")
+        }
     }
 
     // MARK: - Open Helpers

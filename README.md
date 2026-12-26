@@ -8,7 +8,7 @@ Built with AI assistance.
 
 ## Download (no coding needed)
 
-1. Download **`TheBackroomsPort-v1.0.1-mac-arm64.dmg`** from [Releases](https://github.com/EleshVaishnav/the-backrooms-game/releases/latest).
+1. Download **`TheBackroomsPort-v1.0.2-mac-arm64.dmg`** from [Releases](https://github.com/EleshVaishnav/the-backrooms-game/releases/latest).
 2. Open the `.dmg` and drag **The Backrooms Port.app** into **Applications**.
 3. Open **The Backrooms Port** from **Applications**.
 
@@ -74,12 +74,7 @@ The built launcher appears at `Build/Build/Products/Release/The Backrooms Port.a
 1. **Choose game files:** Click the **Game files** card and pick `The_Backrooms_Game_Windows_64bit.zip` or its extracted folder. The launcher checks `~/Downloads/The_Backrooms_Game_Windows_64bit.zip` automatically on first launch.
 2. **Download AssetRipper:** In **Rebuild Native** mode (or **Game files**), download the macOS ARM64 release (`AssetRipper_mac_arm64.tar.xz`) into `~/Library/Application Support/TheBackroomsPort/Tools/AssetRipper`.
 3. **Export Unity project:** The launcher starts AssetRipper in headless server mode, calls `POST /LoadFolder` and `POST /Export/UnityProject`, and exports to `~/Library/Application Support/TheBackroomsPort/UnityProject/ExportedProject`.
-4. **Upgrade fixes for Unity 6.6 (manual step for this 2019 build):** When upgrading the exported `2019.1.6f1` project to `6000.6.12f1`, the following edits were required in the exported project before `BackroomsMacBuild.Build` returned exit code `0`:
-   - Move aside duplicate/obsolete 2019 DLLs from `Assets/Plugins/`: `Unity.TextMeshPro.dll`, `Unity.Postprocessing.Runtime.dll`, `UnityEngine.SpatialTracking.dll` (referenced removed `UnityEngine.VRModule`), `UnityEngine.Purchasing.dll`, `UnityEngine.XR.LegacyInputHelpers.dll`, `Unity.Analytics.DataPrivacy.dll`, and `Unity.Timeline.dll`.
-   - Remap `TextMeshPro` script GUIDs in the exported assets/scenes to Unity 6's `com.unity.ugui` TMP scripts.
-   - Add `"com.unity.postprocessing": "3.5.4"` to `Packages/manifest.json` and remap the 12 PostProcessing script GUIDs in `Post Processing Volume Profile.asset`, `PostProcessResources.asset`, and `Main.unity`.
-   - Update 3 legacy Standard Assets files: `ForcedReset.cs` (`GUITexture` to `Image`), `SimpleActivatorMenu.cs` (`GUIText` to `Text`), and `EventSystemChecker.cs` (remove `.forceModuleActive = true`).
-5. **Build Native App:** Run **Build Native App** to invoke Unity batchmode with `BackroomsMacBuild.Build`. The standalone `.app` is written to `~/Library/Application Support/TheBackroomsPort/Output/The Backrooms Game.app`.
+4. **Build Native App:** Click **Build Native App**. The launcher automatically applies the Unity `2019.1.6f1` → `6000.6.12f1` compatibility fixes (`prepareProjectForUnity6` in `PipelineService.swift`: moves obsolete 2019 plugin DLLs aside, adds `com.unity.postprocessing` `3.5.4`, remaps TMP and PostProcessing script GUIDs, and updates the 3 legacy Standard Assets scripts), then invokes Unity batchmode with `BackroomsMacBuild.Build`. The standalone `.app` is written to `~/Library/Application Support/TheBackroomsPort/Output/The Backrooms Game.app`.
 6. **Play:** Switch to **Play** mode and click **Play**. Settings (`⌘,`) configures resolution, fullscreen, and `-force-metal`.
 
 ## Installing Unity Editor from terminal
@@ -118,7 +113,6 @@ Tested on macOS 26.4 (Apple M5, 16 GB):
 
 - AssetRipper Free exports custom and package shaders as dummy stub shaders (`//DummyShaderTextExporter`). In this game, 28 of 33 materials use Unity's built-in `Standard` shader, which renders natively on Metal, while custom shaders (`SEGI`, `Ellioman_PixelationGrabPass`, `Hidden/Kino/Glitch/*`, and exported `TMP_SDF` stubs) may render incorrectly or flat until replaced with Metal-compatible shader source.
 - Visual gameplay verification of the rebuilt `The Backrooms Game.app` has not been automated or recorded yet; only build output, architecture, and code signature were verified.
-- The launcher does not automatically perform the Unity 2019-to-6.6 DLL cleanup and GUID remapping steps listed above; those were applied directly to the exported project during testing.
 - Only tested against Unity `2019.1.6f1` Mono builds of this game; IL2CPP games and other Unity versions are not supported by this script.
 - Ad-hoc signed (`CODE_SIGN_IDENTITY=-`), not notarized by Apple.
 
