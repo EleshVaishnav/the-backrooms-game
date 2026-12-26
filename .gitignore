@@ -1,0 +1,20 @@
+# Build artifacts and generated Xcode project
+Build/
+*.app
+*.app/
+*.xcodeproj/
+*.xcworkspace/
+*.ipa
+*.zip
+*.tar.xz
+
+# macOS clutter
+.DS_Store
+
+# Never commit copyrighted game files, ripped Unity projects, or local logs
+GameFiles/
+UnityProject/
+Output/
+DisabledPlugins/
+*.log
+*.ppp
