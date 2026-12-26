@@ -88,6 +88,21 @@ sudo installer -pkg ~/Downloads/Unity-6000.6.12f1.pkg -target /
 
 The launcher checks `/Applications/Unity/Unity.app`, `/Applications/Unity/Unity-*`, and `/Applications/Unity/Hub/Editor/*`.
 
+## Storage
+
+Measured on macOS 26.4 (Apple M5):
+
+| Component | Size | Needed after build |
+|---|---|---|
+| `The Backrooms Port.app` (launcher) | 11 MB | Yes |
+| `The Backrooms Game.app` (built native game) | 279 MB | Yes |
+| `UnityProject/` (exported project) | 1.0 GB | No |
+| `Tools/` (AssetRipper) | 190 MB | No |
+| Source Windows folder | 270 MB | No |
+| Unity Editor (`6000.6.12f1`) | 9.8 GB | No |
+
+Peak disk usage during the one-time build is about **11.8 GB**. Once the standalone game `.app` is built and tested, only **290 MB** (`11 MB` launcher + `279 MB` game) is needed to play.
+
 ## Repository layout
 
 - `Sources/AppDelegate.swift` — window, dark appearance, menu bar (`⌘,`, `⌃⌘F`, `⌘Q`)
