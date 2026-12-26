@@ -6,6 +6,20 @@ This repository contains **no game files, no game code, and no game assets**. Yo
 
 Built with AI assistance.
 
+## Download (no coding needed)
+
+1. Download **`TheBackroomsPort-v1.0.0-mac-arm64.dmg`** from [Releases](https://github.com/EleshVaishnav/the-backrooms-game/releases/latest).
+2. Open the `.dmg` and drag **The Backrooms Port.app** into **Applications**.
+3. First launch: because the app is ad-hoc signed and not notarized by Apple, macOS asks once before opening it:
+   - Open the app, click **Done**.
+   - Open **System Settings > Privacy & Security**, scroll down, and click **Open Anyway**.
+   - Or run once in Terminal:
+     ```sh
+     xattr -dr com.apple.quarantine "/Applications/The Backrooms Port.app"
+     ```
+
+The `.dmg` contains the **launcher app only** (no game files).
+
 ## Why this works natively (and how it differs from Wine/GPTK)
 
 The official 2019 Windows release ships with:
