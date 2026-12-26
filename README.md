@@ -10,13 +10,27 @@ Built with AI assistance.
 
 1. Download **`TheBackroomsPort-v1.0.0-mac-arm64.dmg`** from [Releases](https://github.com/EleshVaishnav/the-backrooms-game/releases/latest).
 2. Open the `.dmg` and drag **The Backrooms Port.app** into **Applications**.
-3. First launch: because the app is ad-hoc signed and not notarized by Apple, macOS asks once before opening it:
-   - Open the app, click **Done**.
-   - Open **System Settings > Privacy & Security**, scroll down, and click **Open Anyway**.
-   - Or run once in Terminal:
-     ```sh
-     xattr -dr com.apple.quarantine "/Applications/The Backrooms Port.app"
-     ```
+3. Open **The Backrooms Port** from **Applications**.
+
+### Fix "Apple could not verify" popup (first launch only)
+
+Because this app is free and not notarized with a paid Apple Developer ID, macOS blocks it once with:
+> **"The Backrooms Port" Not Opened** — *Apple could not verify "The Backrooms Port" is free of malware that may harm your Mac or compromise your privacy.*
+
+Pick either option below (you only do this once):
+
+**Option A: System Settings (no Terminal)**
+1. Click **Done** on the popup.
+2. Open **System Settings > Privacy & Security**.
+3. Scroll down to the **Security** section.
+4. Click **Open Anyway** next to *"The Backrooms Port" was blocked*.
+5. Click **Open Anyway** again and confirm with your password or Touch ID.
+
+**Option B: Terminal (one command)**
+```sh
+xattr -dr com.apple.quarantine "/Applications/The Backrooms Port.app"
+```
+Then open **The Backrooms Port** normally. If macOS instead says the app **"is damaged and can't be opened"**, run the same command above.
 
 The `.dmg` contains the **launcher app only** (no game files).
 
