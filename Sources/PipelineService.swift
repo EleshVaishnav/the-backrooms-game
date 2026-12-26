@@ -124,47 +124,6 @@ final class PipelineService {
         FileManager.default.fileExists(atPath: LauncherSettings.shared.effectiveBuiltAppURL.path)
     }
 
-    var gptkAppURL: URL? {
-        let app = URL(fileURLWithPath: "/Applications/Game Porting Toolkit.app")
-        return FileManager.default.fileExists(atPath: app.path) ? app : nil
-    }
-
-    var gptkLauncherURL: URL? {
-        let candidates = [
-            URL(fileURLWithPath: "/opt/homebrew/bin/gameportingtoolkit-no-hud"),
-            URL(fileURLWithPath: "/opt/homebrew/bin/gameportingtoolkit"),
-            URL(fileURLWithPath: "/usr/local/bin/gameportingtoolkit-no-hud")
-        ]
-        return candidates.first { FileManager.default.isExecutableFile(atPath: $0.path) }
-    }
-
-    var isGPTKReady: Bool {
-        gptkAppURL != nil && gptkLauncherURL != nil
-    }
-
-    func findWindowsExecutable(from sourceURL: URL?) -> URL? {
-        let fm = FileManager.default
-        var candidates: [URL] = []
-        if let sourceURL {
-            if sourceURL.pathExtension.lowercased() != "zip" {
-                candidates.append(sourceURL)
-            }
-        }
-        candidates.append(AppPaths.extractedGameDir)
-        for root in candidates {
-            if let dataDir = ZipInspector.findDataDirectory(inside: root) {
-                let parent = dataDir.deletingLastPathComponent()
-                let exe = parent.appendingPathComponent("The Backrooms Game.exe")
-                if fm.fileExists(atPath: exe.path) { return exe }
-                if let items = try? fm.contentsOfDirectory(at: parent, includingPropertiesForKeys: nil),
-                   let match = items.first(where: { $0.pathExtension.lowercased() == "exe" && !$0.lastPathComponent.lowercased().contains("crash") }) {
-                    return match
-                }
-            }
-        }
-        return nil
-    }
-
     // MARK: - Step 1: Extract Zip
 
     func extractGameZip(_ zipURL: URL, completion: @escaping (Result<URL, Error>) -> Void) {
@@ -522,65 +481,6 @@ final class PipelineService {
             LogStore.shared.append("Launching \(appURL.lastPathComponent) (\(args.joined(separator: " ")))")
         } catch {
             LogStore.shared.append("Failed to launch app: \(error.localizedDescription)")
-        }
-    }
-
-    func launchViaGPTK(sourceURL: URL?) {
-        guard let launcher = gptkLauncherURL, gptkAppURL != nil else {
-            LogStore.shared.append("Game Porting Toolkit is not installed. Run: brew reinstall --cask game-porting-toolkit")
-            return
-        }
-        guard let exe = findWindowsExecutable(from: sourceURL) else {
-            LogStore.shared.append("Could not find The Backrooms Game.exe. Extract the zip first via Game files.")
-            return
-        }
-
-        let fm = FileManager.default
-        let home = fm.homeDirectoryForCurrentUser
-        let gptkPrefix = home.appendingPathComponent("GPTK")
-        let winePrefix = home.appendingPathComponent(".wine")
-        let prefix = fm.fileExists(atPath: gptkPrefix.path) ? gptkPrefix : (fm.fileExists(atPath: winePrefix.path) ? winePrefix : gptkPrefix)
-
-        var gameArgs: [String] = []
-        let s = LauncherSettings.shared
-        gameArgs += ["-screen-fullscreen", s.fullscreen ? "1" : "0"]
-        let res = ResolutionOption.presets[s.resolutionIndex]
-        if res.width > 0 && res.height > 0 {
-            gameArgs += ["-screen-width", "\(res.width)", "-screen-height", "\(res.height)"]
-        }
-
-        let proc = Process()
-        proc.executableURL = launcher
-        proc.arguments = [prefix.path, exe.path] + gameArgs
-        proc.currentDirectoryURL = exe.deletingLastPathComponent()
-
-        var env = ProcessInfo.processInfo.environment
-        let wineBin = "/Applications/Game Porting Toolkit.app/Contents/Resources/wine/bin"
-        let currentPath = env["PATH"] ?? "/usr/bin:/bin:/usr/sbin:/sbin"
-        env["PATH"] = "\(wineBin):/opt/homebrew/bin:\(currentPath)"
-        proc.environment = env
-
-        let outPipe = Pipe()
-        let errPipe = Pipe()
-        proc.standardOutput = outPipe
-        proc.standardError = errPipe
-        for pipe in [outPipe, errPipe] {
-            pipe.fileHandleForReading.readabilityHandler = { handle in
-                let data = handle.availableData
-                guard !data.isEmpty, let text = String(data: data, encoding: .utf8) else { return }
-                let lines = text.split(whereSeparator: \.isNewline).map { String($0).trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
-                for line in lines.suffix(6) {
-                    LogStore.shared.append("[GPTK] \(line)")
-                }
-            }
-        }
-
-        do {
-            try proc.run()
-            LogStore.shared.append("▸ Launching via Game Porting Toolkit (D3DMetal): \(exe.lastPathComponent)")
-            LogStore.shared.append("Prefix: \(prefix.path)")
-        } catch {
-            LogStore.shared.append("✖ Failed to launch GPTK: \(error.localizedDescription)")
         }
     }
 

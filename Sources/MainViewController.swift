@@ -102,10 +102,8 @@ final class MainViewController: NSViewController {
     private func logToolchainSummary() {
         let ripper = PipelineService.shared.findAssetRipper()
         let unity = PipelineService.shared.preferredUnityEditor()
-        let gptk = PipelineService.shared.isGPTKReady
         LogStore.shared.append("AssetRipper: \(ripper?.path ?? "not installed")")
         LogStore.shared.append("Unity Editor: \(unity.map { "\($0.version) (\($0.supportsNativeARM64 ? "ARM64 capable" : "x86_64 only"))" } ?? "not installed")")
-        LogStore.shared.append("GPTK (D3DMetal): \(gptk ? "ready" : "not installed")")
         LogStore.shared.append("Built App: \(PipelineService.shared.isBuiltAppReady ? LauncherSettings.shared.effectiveBuiltAppURL.path : "not built yet")")
     }
 
@@ -147,8 +145,6 @@ final class MainViewController: NSViewController {
 
         // Update Primary Action Button & Status Line
         let hasBuilt = PipelineService.shared.isBuiltAppReady
-        let hasGPTK = PipelineService.shared.isGPTKReady
-        let hasWindowsExe = PipelineService.shared.findWindowsExecutable(from: currentReport?.sourceURL) != nil
         let hasProject = PipelineService.shared.isProjectRipped
         let hasSource = currentReport?.isReady == true
         let hasRipper = PipelineService.shared.findAssetRipper() != nil
@@ -162,11 +158,6 @@ final class MainViewController: NSViewController {
                 homeView.playButton.symbolName = "play.fill"
                 let res = ResolutionOption.presets[LauncherSettings.shared.resolutionIndex].label
                 statusLine("Native ARM64 · \(res) · \(LauncherSettings.shared.forceMetal ? "Metal" : "Default GPU")")
-            } else if hasGPTK && hasWindowsExe {
-                homeView.playButton.title = "Play (D3DMetal)"
-                homeView.playButton.symbolName = "play.fill"
-                let res = ResolutionOption.presets[LauncherSettings.shared.resolutionIndex].label
-                statusLine("Ready via Game Porting Toolkit · \(res)")
             } else if hasSource && !hasRipper && !hasProject {
                 homeView.playButton.title = "Set Up & Play"
                 homeView.playButton.symbolName = "arrow.down.circle.fill"
@@ -230,15 +221,10 @@ final class MainViewController: NSViewController {
                 PipelineService.shared.launchBuiltApp()
                 return
             }
-            if PipelineService.shared.isGPTKReady,
-               PipelineService.shared.findWindowsExecutable(from: currentReport?.sourceURL) != nil {
-                PipelineService.shared.launchViaGPTK(sourceURL: currentReport?.sourceURL)
-                return
-            }
             // Switch smoothly into Rebuild Native and execute the next needed step instead of doing nothing.
             mode = .rebuild
             LauncherSettings.shared.mode = .rebuild
-            LogStore.shared.append("No native .app or Game Porting Toolkit found — switching to Rebuild Native pipeline.")
+            LogStore.shared.append("Native .app not built yet — switching to Rebuild Native pipeline.")
             refreshUI()
         }
 

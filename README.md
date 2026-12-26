@@ -8,7 +8,7 @@ Built with AI assistance.
 
 ## Download (no coding needed)
 
-1. Download **`TheBackroomsPort-v1.0.0-mac-arm64.dmg`** from [Releases](https://github.com/EleshVaishnav/the-backrooms-game/releases/latest).
+1. Download **`TheBackroomsPort-v1.0.1-mac-arm64.dmg`** from [Releases](https://github.com/EleshVaishnav/the-backrooms-game/releases/latest).
 2. Open the `.dmg` and drag **The Backrooms Port.app** into **Applications**.
 3. Open **The Backrooms Port** from **Applications**.
 
@@ -47,8 +47,6 @@ Instead of translating DirectX 11 calls at runtime with Wine or Rosetta, the nat
 2. **Extract and rip:** Unzips the game and runs **AssetRipper 2.0.0** (`--headless --port`) via its local HTTP API (`/LoadFolder` and `/Export/UnityProject`) to export a Unity project containing the scenes, scripts, meshes, textures, and audio.
 3. **Compile natively for Apple Silicon + Metal:** Uses **Unity 6 (`6000.6.12f1`)** with a generated editor script (`Assets/Editor/BackroomsMacBuild.cs`) targeting `BuildTarget.StandaloneOSX`, `OSArchitecture.ARM64`, and `GraphicsDeviceType.Metal`.
 4. **Play standalone:** Launches the built `The Backrooms Game.app` directly as a `Mach-O 64-bit executable arm64` binary with optional resolution, fullscreen, and `-force-metal` flags. After the build succeeds, Unity is no longer needed to run the game.
-
-An optional **Game Porting Toolkit (D3DMetal)** fallback is also present in `PipelineService.swift` if `/Applications/Game Porting Toolkit.app` and `gameportingtoolkit-no-hud` are installed. That fallback runs the Windows `.exe` through translation and is **not** native.
 
 ## Requirements
 
@@ -102,7 +100,7 @@ The launcher checks `/Applications/Unity/Unity.app`, `/Applications/Unity/Unity-
 - `Sources/Theme.swift` — colors, rounded typography, frosted panels, custom controls with `hitTest` overrides
 - `Sources/Models.swift` — modes, build targets, resolution presets, saved paths, device info, persisted log store
 - `Sources/ZipInspector.swift` — inspects `.zip` archives and extracted Unity folders
-- `Sources/PipelineService.swift` — extraction, AssetRipper headless HTTP client, Unity discovery, `BackroomsMacBuild.cs` generation, Unity batchmode runner, native app launcher, optional GPTK launcher
+- `Sources/PipelineService.swift` — extraction, AssetRipper headless HTTP client, Unity discovery, `BackroomsMacBuild.cs` generation, Unity batchmode runner, native app launcher
 - `Sources/MainViewController.swift` — coordinates launcher state and primary button actions
 - `Sources/GameFilesViewController.swift` — file picker, verification checklist, and pipeline tool actions
 - `Sources/SettingsViewController.swift` — launch options and toolchain paths
@@ -121,7 +119,6 @@ Tested on macOS 26.4 (Apple M5, 16 GB):
 - AssetRipper Free exports custom and package shaders as dummy stub shaders (`//DummyShaderTextExporter`). In this game, 28 of 33 materials use Unity's built-in `Standard` shader, which renders natively on Metal, while custom shaders (`SEGI`, `Ellioman_PixelationGrabPass`, `Hidden/Kino/Glitch/*`, and exported `TMP_SDF` stubs) may render incorrectly or flat until replaced with Metal-compatible shader source.
 - Visual gameplay verification of the rebuilt `The Backrooms Game.app` has not been automated or recorded yet; only build output, architecture, and code signature were verified.
 - The launcher does not automatically perform the Unity 2019-to-6.6 DLL cleanup and GUID remapping steps listed above; those were applied directly to the exported project during testing.
-- The optional GPTK launch path (`launchViaGPTK`) is written in code and was not run end-to-end here.
 - Only tested against Unity `2019.1.6f1` Mono builds of this game; IL2CPP games and other Unity versions are not supported by this script.
 - Ad-hoc signed (`CODE_SIGN_IDENTITY=-`), not notarized by Apple.
 
